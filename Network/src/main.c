@@ -719,7 +719,7 @@ static int open_serial_port(const char *portname) {
 }
 
 int main(int argc, char **argv) {
-    const char *portname = argc > 1 ? argv[1] : "/dev/ttyS0";
+    const char *portname = argc > 1 ? argv[1] : "/dev/ttyAMA0";
     uint8_t rx_buffer[256]; // raw bytes read per poll() wakeup
 
     // Connected before touching the serial link so the daemon side of this
