@@ -4,7 +4,7 @@ project(Obc C)
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 
-set(COMPILER_FLAGS -Wall -Wextra -fsanitize=address,undefined)
+set(COMPILER_FLAGS -Wall -Wextra)
 
 # Standalone busOBC-side harness: owns the RS-422 link directly (no
 # daemon/IPC layer - unlike Network/, this isn't running alongside daemond

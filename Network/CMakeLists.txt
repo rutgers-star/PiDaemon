@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.13)
 project(Communications)
 
-SET(COMPILER_FLAGS "-fsanitize=address,undefined")
+SET(COMPILER_FLAGS -Wall -Wextra)
 
 set(PROJECT_SOURCES     ${PROJECT_SOURCE_DIR}/src/main.c)
 

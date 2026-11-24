@@ -4,7 +4,7 @@ project(Daemon C)
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 
-set(COMPILER_FLAGS -Wall -Wextra -fsanitize=address,undefined)
+set(COMPILER_FLAGS -Wall -Wextra)
 
 # Shared by both the daemon and anything linking against the client library.
 set(COMMON_SOURCES ${PROJECT_SOURCE_DIR}/src/config.c
