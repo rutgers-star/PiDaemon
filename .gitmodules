@@ -4,3 +4,6 @@
 [submodule "PayloadApids"]
 	path = PayloadApids
 	url = https://github.com/rutgers-star/payload-apids.git
+[submodule "PayloadSoftware"]
+	path = PayloadSoftware
+	url = https://github.com/rutgers-star/PayloadSoftware.git
