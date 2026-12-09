@@ -26,3 +26,7 @@ int daemon_payload_app_disabled(void) {
     const char *env = getenv("PIOBC_DISABLE_PAYLOAD_APP");
     return env != NULL && env[0] != '\0';
 }
+
+const char *daemon_payload_software_dir(void) {
+    return getenv("PIOBC_PAYLOAD_SOFTWARE_DIR");
+}

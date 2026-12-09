@@ -37,8 +37,13 @@ static int start_one(managed_process_t *mp) {
         return -1;
     }
     if (pid == 0) {
-        execv(mp->spec.path, mp->spec.argv);
-        fprintf(stderr, "[ProcMgr] execv failed for '%s' (%s): %s\n", mp->spec.name, mp->spec.path,
+        if (mp->spec.cwd[0] != '\0' && chdir(mp->spec.cwd) != 0) {
+            fprintf(stderr, "[ProcMgr] chdir to '%s' failed for '%s': %s\n", mp->spec.cwd, mp->spec.name,
+                    strerror(errno));
+            _exit(127);
+        }
+        execvp(mp->spec.path, mp->spec.argv);
+        fprintf(stderr, "[ProcMgr] execvp failed for '%s' (%s): %s\n", mp->spec.name, mp->spec.path,
                 strerror(errno));
         _exit(127);
     }

@@ -169,6 +169,33 @@ static void register_video_uploader(process_manager_t *pm, const char *bin_dir) 
     pm_add(pm, &video_uploader);
 }
 
+// Launched on demand, not at boot: a Run Experiment command (ICD Section
+// 5.2, opcode 0x20, any experiment ID) triggers pm_start_one(pm,
+// "spin_test") directly from ipc_server.c's DMSG_SEND handling - see
+// maybe_dispatch_run_experiment() there. Registering it here only makes it
+// known to the process table (so that lookup succeeds); it deliberately
+// is NOT included in the pm_start_all() call below, unlike every other
+// register_*() function, so it doesn't also launch at daemon boot.
+// RESTART_NEVER: a finished or aborted run doesn't auto-relaunch - another
+// Run Experiment command starts it again.
+static void register_spin_test(process_manager_t *pm) {
+    const char *dir = daemon_payload_software_dir();
+    if (dir == NULL) {
+        fprintf(stderr, "[Daemon] PIOBC_PAYLOAD_SOFTWARE_DIR not set, not registering spin_test\n");
+        return;
+    }
+
+    static process_spec_t spin_test;
+    memset(&spin_test, 0, sizeof(spin_test));
+    snprintf(spin_test.name, sizeof(spin_test.name), "spin_test");
+    snprintf(spin_test.path, sizeof(spin_test.path), "python3"); // PATH-searched, see process.c's execvp
+    snprintf(spin_test.cwd, sizeof(spin_test.cwd), "%s", dir);
+    spin_test.argv[1] = "spin_test.py";
+    spin_test.argv[2] = NULL;
+    spin_test.restart = RESTART_NEVER;
+    pm_add(pm, &spin_test);
+}
+
 #ifndef NETWORK_BIN_PATH
 #define NETWORK_BIN_PATH NULL
 #endif
@@ -233,6 +260,7 @@ int main(void) {
     register_network(&pm);
     register_video_uploader(&pm, bin_dir);
     pm_start_all(&pm);
+    register_spin_test(&pm); // after pm_start_all - see its comment above
 
     ipc_server_t *srv = ipc_server_create(daemon_socket_path());
     if (srv == NULL) {
@@ -274,7 +302,7 @@ int main(void) {
             pm_reap(&pm);
         }
 
-        ipc_server_service(srv, fds, n, &state);
+        ipc_server_service(srv, fds, n, &state, &pm);
         pm_tick(&pm);
     }
 

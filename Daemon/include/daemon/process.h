@@ -16,7 +16,8 @@ typedef enum {
 
 typedef struct {
     char             name[DAEMON_NAME_MAX]; // supervisor-facing identifier, for logging
-    char             path[256];             // path passed to execv
+    char             path[256];             // passed to execvp (PATH-searched if it has no '/')
+    char             cwd[256];              // chdir() target before exec, empty = inherit daemond's cwd
     char            *argv[PROCESS_MAX_ARGS + 1]; // argv[0] is overwritten with `path` by pm_add
     restart_policy_t restart;
 } process_spec_t;

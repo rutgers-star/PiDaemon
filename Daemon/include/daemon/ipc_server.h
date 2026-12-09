@@ -3,6 +3,7 @@
 
 #include <poll.h>
 
+#include "daemon/process.h"
 #include "daemon/state.h"
 
 typedef struct ipc_server ipc_server_t;
@@ -27,7 +28,12 @@ int ipc_server_collect_pollfds(ipc_server_t *srv, struct pollfd *fds, int max_fd
 // state get/set against *state, and DMSG_SEND routing between clients),
 // and flushes queued output. `fds`/`n` must be the exact array/count
 // returned by the preceding ipc_server_collect_pollfds() call, now
-// annotated with revents by poll().
-void ipc_server_service(ipc_server_t *srv, struct pollfd *fds, int n, satellite_state_t *state);
+// annotated with revents by poll(). `pm` is used for one narrow special
+// case: a Payload Command (ICD Section 5.2, APID 0x010) with opcode 0x20
+// (Run Experiment) addressed to "payload_app" starts the process
+// registered as "spin_test" (see register_spin_test() in Daemon/src/
+// main.c), regardless of whether anything is actually registered as
+// "payload_app" to receive the relayed message.
+void ipc_server_service(ipc_server_t *srv, struct pollfd *fds, int n, satellite_state_t *state, process_manager_t *pm);
 
 #endif

@@ -40,4 +40,12 @@ const char *daemon_video_upload_path(void);
 // synthetic traffic interleaves with it on the same link.
 int daemon_payload_app_disabled(void);
 
+// Directory PayloadSoftware's experiment scripts live in (so e.g.
+// spin_test.py's CWD-relative paths - Logs/, bota_binary_gen0.json -
+// resolve correctly when daemond launches it). No compile-time default:
+// if PIOBC_PAYLOAD_SOFTWARE_DIR isn't set, register_spin_test() (Daemon/
+// src/main.c) just skips registering it, same as register_video_uploader()
+// skips when its input file is missing. Returns NULL if unset.
+const char *daemon_payload_software_dir(void);
+
 #endif

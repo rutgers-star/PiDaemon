@@ -260,8 +260,41 @@ static void queue_send(client_conn_t *c, uint16_t type, const void *payload, uin
     }
 }
 
-static void handle_message(ipc_server_t *srv, satellite_state_t *state, client_conn_t *c, uint16_t type,
-                            const uint8_t *payload, uint32_t len) {
+// ICD Section 5.2 Payload Commanding (APID 0x010): opcode 0x20 is Run
+// Experiment. Traffic forwarded from "network" (Network/src/main.c's
+// forward_to_app()) arrives here as a DMSG_SEND to "payload_app" wrapped
+// in net_ipc_hdr_t{apid, len} (Network/include/net_ipc.h) - 4 bytes,
+// native layout, since it's local IPC that never hits the wire - followed
+// by the raw command bytes. Deliberately narrow and hardcoded rather than
+// a general command-dispatch table: it only recognizes this one opcode,
+// regardless of the experiment ID argument ("any experiment is ok"), and
+// always launches whatever is registered as "spin_test" - see
+// register_spin_test() in Daemon/src/main.c. This intentionally fires
+// whether or not a client is actually registered as "payload_app", so the
+// experiment still launches when PIOBC_DISABLE_PAYLOAD_APP is set.
+#define RUN_EXPERIMENT_NET_IPC_HDR_LEN 4 // net_ipc_hdr_t: apid(u16) + len(u16)
+#define RUN_EXPERIMENT_APID            0x010
+#define RUN_EXPERIMENT_OPCODE          0x20
+
+static void maybe_dispatch_run_experiment(process_manager_t *pm, const char *dest, const uint8_t *data,
+                                           uint32_t len) {
+    if (pm == NULL || strcmp(dest, "payload_app") != 0 || len < RUN_EXPERIMENT_NET_IPC_HDR_LEN + 1) {
+        return;
+    }
+    uint16_t apid;
+    memcpy(&apid, data, sizeof(apid));
+    if (apid != RUN_EXPERIMENT_APID || data[RUN_EXPERIMENT_NET_IPC_HDR_LEN] != RUN_EXPERIMENT_OPCODE) {
+        return;
+    }
+    if (pm_start_one(pm, "spin_test") == 0) {
+        fprintf(stderr, "[IPC] Run Experiment command -> started 'spin_test'\n");
+    } else {
+        fprintf(stderr, "[IPC] Run Experiment command, but 'spin_test' is already running or not registered\n");
+    }
+}
+
+static void handle_message(ipc_server_t *srv, satellite_state_t *state, process_manager_t *pm, client_conn_t *c,
+                            uint16_t type, const uint8_t *payload, uint32_t len) {
     if (!c->registered) {
         if (type != DMSG_REGISTER || len < sizeof(daemon_register_body_t)) {
             daemon_error_body_t err = { .code = type != DMSG_REGISTER ? DAEMON_ERR_NOT_REGISTERED
@@ -327,6 +360,11 @@ static void handle_message(ipc_server_t *srv, satellite_state_t *state, client_c
             memcpy(dest, body.dest, DAEMON_NAME_MAX);
             dest[DAEMON_NAME_MAX - 1] = '\0';
 
+            const uint8_t *app_data = payload + sizeof(body);
+            uint32_t       app_len  = len - (uint32_t)sizeof(body);
+
+            maybe_dispatch_run_experiment(pm, dest, app_data, app_len);
+
             client_conn_t *target = find_client_by_name(srv, dest, NULL);
             if (target == NULL) {
                 daemon_error_body_t err = { .code = DAEMON_ERR_UNKNOWN_DEST };
@@ -339,8 +377,7 @@ static void handle_message(ipc_server_t *srv, satellite_state_t *state, client_c
             memset(&dbody, 0, sizeof(dbody));
             memcpy(dbody.src, c->name, DAEMON_NAME_MAX);
             memcpy(out, &dbody, sizeof(dbody));
-            uint32_t app_len = len - (uint32_t)sizeof(body);
-            memcpy(out + sizeof(dbody), payload + sizeof(body), app_len);
+            memcpy(out + sizeof(dbody), app_data, app_len);
 
             queue_send(target, DMSG_DELIVER, out, (uint32_t)sizeof(dbody) + app_len);
             break;
@@ -390,7 +427,8 @@ static void accept_new_connections(ipc_server_t *srv) {
     }
 }
 
-void ipc_server_service(ipc_server_t *srv, struct pollfd *fds, int n, satellite_state_t *state) {
+void ipc_server_service(ipc_server_t *srv, struct pollfd *fds, int n, satellite_state_t *state,
+                         process_manager_t *pm) {
     if (n > 0 && (fds[0].revents & (POLLIN | POLLERR))) {
         accept_new_connections(srv);
     }
@@ -445,7 +483,7 @@ void ipc_server_service(ipc_server_t *srv, struct pollfd *fds, int n, satellite_
                     break; // wait for the rest
                 }
 
-                handle_message(srv, state, c, hdr.type, c->rxbuf + sizeof(hdr), hdr.length);
+                handle_message(srv, state, pm, c, hdr.type, c->rxbuf + sizeof(hdr), hdr.length);
 
                 memmove(c->rxbuf, c->rxbuf + framelen, c->rx_len - framelen);
                 c->rx_len -= framelen;
