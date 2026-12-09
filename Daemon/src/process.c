@@ -24,6 +24,17 @@ int pm_add(process_manager_t *pm, const process_spec_t *spec) {
     // caller's original struct (which may not outlive this call).
     mp->spec.argv[0] = mp->spec.path;
     mp->pid = 0;
+    // Dormant until explicitly started: pm_tick()'s auto-start check is
+    // `pid == 0 && !given_up && now >= next_start`, and next_start is 0
+    // (the zeroed epoch) here, so without this, the very next pm_tick()
+    // would start a freshly-registered process on its own - fine for
+    // payload_app/network/video_uploader, which pm_start_all() starts
+    // synchronously (and resets given_up for) right after registration,
+    // but wrong for anything registered to sit idle until pm_start_one()
+    // is called later (e.g. spin_test, launched on a Run Experiment
+    // command - see register_spin_test() in Daemon/src/main.c).
+    // pm_start_all()/pm_start_one() both reset this to 0 before starting.
+    mp->given_up = 1;
 
     pm->count++;
     return 0;
