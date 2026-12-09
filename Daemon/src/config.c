@@ -30,3 +30,8 @@ int daemon_payload_app_disabled(void) {
 const char *daemon_payload_software_dir(void) {
     return getenv("PIOBC_PAYLOAD_SOFTWARE_DIR");
 }
+
+const char *daemon_spin_test_python(void) {
+    const char *env = getenv("PIOBC_SPIN_TEST_PYTHON");
+    return env != NULL && env[0] != '\0' ? env : "python3";
+}

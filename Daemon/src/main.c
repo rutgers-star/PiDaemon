@@ -188,7 +188,7 @@ static void register_spin_test(process_manager_t *pm) {
     static process_spec_t spin_test;
     memset(&spin_test, 0, sizeof(spin_test));
     snprintf(spin_test.name, sizeof(spin_test.name), "spin_test");
-    snprintf(spin_test.path, sizeof(spin_test.path), "python3"); // PATH-searched, see process.c's execvp
+    snprintf(spin_test.path, sizeof(spin_test.path), "%s", daemon_spin_test_python());
     snprintf(spin_test.cwd, sizeof(spin_test.cwd), "%s", dir);
     spin_test.argv[1] = "spin_test.py";
     spin_test.argv[2] = NULL;

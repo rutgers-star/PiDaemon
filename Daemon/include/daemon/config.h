@@ -48,4 +48,12 @@ int daemon_payload_app_disabled(void);
 // skips when its input file is missing. Returns NULL if unset.
 const char *daemon_payload_software_dir(void);
 
+// Interpreter used to launch spin_test.py (Daemon/src/main.c's
+// register_spin_test()). Defaults to "python3", PATH-searched via execvp -
+// which resolves against daemond's own environment, not a virtualenv you
+// source by hand in a login shell. Set PIOBC_SPIN_TEST_PYTHON to an
+// absolute interpreter path (e.g. a venv's bin/python3) to sidestep that,
+// especially under sudo, which strips PATH on most distros.
+const char *daemon_spin_test_python(void);
+
 #endif
