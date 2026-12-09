@@ -128,6 +128,11 @@ static int self_exe_dir(char *buf, size_t bufsize) {
 // The dummy payload app has no hardware dependency, so the daemon can
 // safely supervise it like any other worker.
 static void register_payload_app(process_manager_t *pm, const char *bin_dir) {
+    if (daemon_payload_app_disabled()) {
+        fprintf(stderr, "[Daemon] PIOBC_DISABLE_PAYLOAD_APP set, not registering payload_app\n");
+        return;
+    }
+
     static process_spec_t payload_app;
 
     memset(&payload_app, 0, sizeof(payload_app));

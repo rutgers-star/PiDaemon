@@ -21,3 +21,8 @@ const char *daemon_video_upload_path(void) {
     const char *env = getenv("PIOBC_VIDEO_UPLOAD_PATH");
     return env != NULL ? env : DAEMON_VIDEO_UPLOAD_PATH_DEFAULT;
 }
+
+int daemon_payload_app_disabled(void) {
+    const char *env = getenv("PIOBC_DISABLE_PAYLOAD_APP");
+    return env != NULL && env[0] != '\0';
+}

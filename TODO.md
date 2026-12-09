@@ -4,3 +4,5 @@
 - Persist transfer id and sent chunks for bulk transfer
 - Clean up the IPC communication for network process
 - FIX APIDS
+- Add an easy switch for the motors to use Maxim motors, BCT wheels, or send to OBC (ties into next thing)
+- Add easy switch to disable all the non-rpi stuff of PayloadSoftware/

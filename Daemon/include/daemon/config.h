@@ -33,4 +33,11 @@ const char *daemon_socket_path(void);
 const char *daemon_pid_path(void);
 const char *daemon_video_upload_path(void);
 
+// Set PIOBC_DISABLE_PAYLOAD_APP to any non-empty value to skip
+// auto-spawning the dummy payload_app (Daemon/src/payload_app.c). Useful
+// once a real payload application process is registering under its own
+// name and sending real ADCS/bulk traffic - without this, payload_app's
+// synthetic traffic interleaves with it on the same link.
+int daemon_payload_app_disabled(void);
+
 #endif
