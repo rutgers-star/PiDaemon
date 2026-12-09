@@ -719,7 +719,20 @@ static int open_serial_port(const char *portname) {
 }
 
 int main(int argc, char **argv) {
-    const char *portname = argc > 1 ? argv[1] : "/dev/ttyAMA0";
+    // argv wins if given; otherwise PIOBC_NETWORK_SERIAL_PORT (so daemond,
+    // which always passes argv[1]=NULL for its auto-spawned "network" - see
+    // register_network() in Daemon/src/main.c - can still be pointed at a
+    // non-default port without a code change); otherwise /dev/ttyAMA0.
+    // Common Pi gotcha: ttyAMA0 is the PL011 UART, which is wired to the
+    // onboard Bluetooth chip (not the GPIO14/15 header) unless Bluetooth is
+    // disabled - it still opens and configures without error either way,
+    // since it's a real UART, just not the externally-wired one. The
+    // header then falls back to the mini-UART at /dev/ttyS0 instead - the
+    // same device dce_control.py already uses for its own serial link.
+    const char *portname = argc > 1 ? argv[1] : getenv("PIOBC_NETWORK_SERIAL_PORT");
+    if (portname == NULL) {
+        portname = "/dev/ttyAMA0";
+    }
     uint8_t rx_buffer[256]; // raw bytes read per poll() wakeup
 
     // Connected before touching the serial link so the daemon side of this
